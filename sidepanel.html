@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>KROK Rentcheck</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header>
+    <h1>KROK Rentcheck</h1>
+    <p class="sub">Select the listing text on the page, then check it.</p>
+  </header>
+
+  <div class="row">
+    <button id="check" class="primary">Check this page</button>
+  </div>
+
+  <details>
+    <summary>Or paste the listing text</summary>
+    <textarea id="paste" rows="6" placeholder="Paste listing text here"></textarea>
+    <button id="checkPaste">Check pasted text</button>
+  </details>
+
+  <section id="result" hidden>
+    <div id="badge" class="badge"></div>
+    <h2>Red flags</h2>
+    <ul id="flags"></ul>
+    <h2>Good signs</h2>
+    <ul id="good"></ul>
+
+    <h2>Photos: reverse search</h2>
+    <p class="hint">Same photos in a sale ad or another city = strong scam signal.</p>
+    <div id="images"></div>
+
+    <h2>Verify the owner</h2>
+    <ul class="links">
+      <li><a id="katastr" href="https://nahlizenidokn.cuzk.cz/" target="_blank" rel="noreferrer">Land registry (katastr nemovitostí)</a></li>
+      <li><a id="sreality" href="https://www.sreality.cz/" target="_blank" rel="noreferrer">Compare prices on Sreality</a></li>
+    </ul>
+    <p class="hint">Ask for the exact address, an in-person viewing, a live video call from inside, and the owner's name. Never pay before a viewing and a signed contract.</p>
+  </section>
+
+  <p class="foot">Runs locally. No data leaves your browser except when you click a reverse-image link. A low score does not prove a listing is real.</p>
+
+  <script src="rules.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
