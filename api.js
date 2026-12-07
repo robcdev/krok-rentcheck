@@ -3,7 +3,7 @@
  * can be tested in Node.
  */
 (function (root) {
-  const DEFAULT_API = "https://rentcheck-api.krok-ai.dev";
+  const DEFAULT_API = "https://rentcheck-v2.krok-ai.dev";
   const MAX_TEXT = 20000;
   const MAX_IMAGES = 6;
   const MAX_URL = 2000;

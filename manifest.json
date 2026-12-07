@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "description": "Checks a rental or sale listing on any page for common scam red flags. Text rules run locally; photos can be checked against the KROK Rentcheck backend.",
   "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
-  "host_permissions": ["https://rentcheck-api.krok-ai.dev/*"],
+  "host_permissions": ["https://rentcheck-v2.krok-ai.dev/*"],
   "optional_host_permissions": ["https://*/*"],
   "action": { "default_title": "Open KROK Rentcheck" },
   "side_panel": { "default_path": "sidepanel.html" },
