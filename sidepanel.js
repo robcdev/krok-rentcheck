@@ -22,6 +22,57 @@ function extractFromPage() {
   return { text, images: [...new Set(list)], url: location.href, usedSelection: sel.length > 80 };
 }
 
+// ---------- settings ----------
+
+async function getSettings() {
+  const s = await chrome.storage.local.get(["apiBase", "apiKey"]);
+  return { apiBase: s.apiBase || "", apiKey: s.apiKey || "" };
+}
+
+async function loadSettingsUi() {
+  const s = await getSettings();
+  $("apiBase").value = s.apiBase;
+  $("apiKey").value = s.apiKey;
+}
+
+async function saveSettings() {
+  const msg = $("settingsMsg");
+  try {
+    const rawBase = $("apiBase").value.trim();
+    const base = RentcheckApi.cleanBase(rawBase); // validates https
+    if (base !== RentcheckApi.DEFAULT_API) {
+      // Non-default backend needs an explicit host permission (user gesture: this click).
+      const ok = await chrome.permissions.request({ origins: [base + "/*"] });
+      if (!ok) throw new Error("Permission for that host was not granted");
+    }
+    await chrome.storage.local.set({
+      apiBase: rawBase ? base : "",
+      apiKey: $("apiKey").value.trim(),
+    });
+    msg.textContent = "Saved.";
+  } catch (e) {
+    msg.textContent = "Not saved: " + e.message;
+  }
+}
+
+// ---------- backend ----------
+
+async function serverCheck(req) {
+  const s = await getSettings();
+  if (!s.apiKey) return { skipped: true };
+  const base = RentcheckApi.cleanBase(s.apiBase);
+  const res = await fetch(base + "/v1/check", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": s.apiKey },
+    body: JSON.stringify(RentcheckApi.buildRequest(req)),
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!res.ok) throw new Error(RentcheckApi.explainHttpError(res.status));
+  return { result: RentcheckApi.normalizeServerResult(await res.json()) };
+}
+
+// ---------- rendering ----------
+
 function li(label, small) {
   const el = document.createElement("li");
   el.textContent = label;
@@ -42,27 +93,40 @@ function lensLinks(src) {
   ];
 }
 
-function render(res, images, note) {
+function safeHref(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * view = { score, level, flags[{label,evidence}], good[{label}], imageMatches[], notes[] }
+ */
+function render(view, images, note) {
   $("result").hidden = false;
 
   const badge = $("badge");
-  badge.className = "badge " + res.level;
-  const title = { low: "Low risk signals", medium: "Medium risk, verify", high: "High risk" }[res.level];
-  badge.textContent = `${title} (${res.score}/100)`;
+  badge.className = "badge " + view.level;
+  const title = { low: "Low risk signals", medium: "Medium risk, verify", high: "High risk" }[view.level];
+  badge.textContent = `${title} (${view.score}/100)`;
   const sm = document.createElement("small");
-  sm.textContent = note || "Text rules only. Photos and owner still need checking.";
+  sm.textContent = [note, ...(view.notes || [])].filter(Boolean).join(" ");
   badge.appendChild(sm);
 
   const flags = $("flags");
   flags.replaceChildren();
-  if (!res.flags.length) flags.appendChild(li("None found in the text"));
-  res.flags.forEach((f) => flags.appendChild(li(f.label, f.evidence ? `“${f.evidence}”` : "")));
+  if (!view.flags.length) flags.appendChild(li("None found"));
+  view.flags.forEach((f) => flags.appendChild(li(f.label, f.evidence ? `“${f.evidence}”` : "")));
 
   const good = $("good");
   good.replaceChildren();
-  if (!res.good.length) good.appendChild(li("None detected"));
-  res.good.forEach((g) => good.appendChild(li(g.label)));
+  if (!view.good.length) good.appendChild(li("None detected"));
+  view.good.forEach((g) => good.appendChild(li(g.label)));
 
+  const byImage = new Map((view.imageMatches || []).map((m) => [m.image, m]));
   const box = $("images");
   box.replaceChildren();
   if (!images.length) {
@@ -78,6 +142,33 @@ function render(res, images, note) {
     im.src = src;
     im.referrerPolicy = "no-referrer";
     card.appendChild(im);
+
+    const found = byImage.get(src);
+    if (found && found.matches && found.matches.length) {
+      const m = document.createElement("div");
+      m.className = "matches";
+      found.matches.slice(0, 4).forEach((x) => {
+        const href = safeHref(x.link);
+        if (!href) return;
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noreferrer";
+        const tag = document.createElement("span");
+        tag.className = "tag " + (x.kind === "sale" ? "sale" : "");
+        tag.textContent = x.kind === "unknown" ? x.portal : `${x.portal} · ${x.kind}`;
+        a.appendChild(tag);
+        a.appendChild(document.createTextNode(x.title ? x.title.slice(0, 60) : "listing"));
+        m.appendChild(a);
+      });
+      card.appendChild(m);
+    } else if (found && found.error) {
+      const m = document.createElement("div");
+      m.className = "matches";
+      m.textContent = "Search failed for this photo.";
+      card.appendChild(m);
+    }
+
     const links = document.createElement("div");
     lensLinks(src).forEach(([name, href]) => {
       const a = document.createElement("a");
@@ -92,26 +183,47 @@ function render(res, images, note) {
   });
 }
 
+const localView = (res) => ({ ...res, imageMatches: [], notes: [] });
+
+async function runCheck({ text, images, url }, baseNote) {
+  const local = localView(ListingRules.analyze({ text }));
+  render(local, images, baseNote);
+  if (!images.length) return; // server adds nothing without photos
+
+  const s = await getSettings();
+  if (!s.apiKey) {
+    render(local, images, baseNote + " Add a backend key in Settings for the automatic photo check.");
+    return;
+  }
+  render(local, images, baseNote + " Checking photos on the server…");
+  try {
+    const out = await serverCheck({ text, images, url });
+    render(out.result, images, baseNote);
+  } catch (e) {
+    render(local, images, baseNote + " Photo check unavailable: " + e.message);
+  }
+}
+
 async function checkPage() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || !tab.id || /^(chrome|edge|about):/.test(tab.url || "")) {
-    render(ListingRules.analyze({ text: "" }), [], "This page can't be read. Use the paste box.");
+    render(localView(ListingRules.analyze({ text: "" })), [], "This page can't be read. Use the paste box.");
     return;
   }
   try {
     const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractFromPage });
-    const res = ListingRules.analyze({ text: result.text });
     const note = result.usedSelection
       ? "Checked your selected text."
       : "Checked the whole page. Select just the listing for better results.";
-    render(res, result.images, note);
+    await runCheck(result, note);
   } catch (e) {
-    render(ListingRules.analyze({ text: "" }), [], "Couldn't read this page: " + e.message);
+    render(localView(ListingRules.analyze({ text: "" })), [], "Couldn't read this page: " + e.message);
   }
 }
 
 $("check").addEventListener("click", checkPage);
-$("checkPaste").addEventListener("click", () => {
-  const text = $("paste").value;
-  render(ListingRules.analyze({ text }), [], "Checked pasted text.");
-});
+$("checkPaste").addEventListener("click", () =>
+  runCheck({ text: $("paste").value, images: [], url: "" }, "Checked pasted text."),
+);
+$("saveSettings").addEventListener("click", saveSettings);
+loadSettingsUi();
