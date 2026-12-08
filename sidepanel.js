@@ -57,13 +57,38 @@ async function saveSettings() {
 
 // ---------- backend ----------
 
+// Google sign-in is used when the manifest has a real OAuth client ID; otherwise the API key.
+function googleConfigured() {
+  const id = (chrome.runtime.getManifest().oauth2 || {}).client_id || "";
+  return !!id && !id.startsWith("REPLACE_");
+}
+
+function googleToken(interactive) {
+  return new Promise((resolve) => {
+    try {
+      chrome.identity.getAuthToken({ interactive }, (t) => resolve(chrome.runtime.lastError ? null : t || null));
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function authHeaders(s) {
+  if (googleConfigured()) {
+    const t = (await googleToken(false)) || (await googleToken(true));
+    if (t) return { authorization: "Bearer " + t };
+  }
+  return s.apiKey ? { "x-api-key": s.apiKey } : null;
+}
+
 async function serverCheck(req) {
   const s = await getSettings();
-  if (!s.apiKey) return { skipped: true };
+  const auth = await authHeaders(s);
+  if (!auth) return { skipped: true };
   const base = RentcheckApi.cleanBase(s.apiBase);
   const res = await fetch(base + "/v1/check", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": s.apiKey },
+    headers: { "content-type": "application/json", ...auth },
     body: JSON.stringify(RentcheckApi.buildRequest(req)),
     signal: AbortSignal.timeout(45000),
   });
@@ -191,7 +216,7 @@ async function runCheck({ text, images, url }, baseNote) {
   if (!images.length) return; // server adds nothing without photos
 
   const s = await getSettings();
-  if (!s.apiKey) {
+  if (!s.apiKey && !googleConfigured()) {
     render(local, images, baseNote + " Add a backend key in Settings for the automatic photo check.");
     return;
   }
