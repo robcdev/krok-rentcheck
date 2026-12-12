@@ -29,10 +29,25 @@
     return {
       score: r.score,
       level: r.level,
-      flags: (r.reasons || []).map((x) => ({ label: x.label, evidence: x.evidence || "" })),
+      flags: (r.reasons || []).map((x) => ({ id: x.id, weight: x.weight || 0, label: x.label, evidence: x.evidence || "" })),
       good: r.good || [],
       imageMatches: r.imageMatches || [],
       notes: r.notes || [],
+    };
+  }
+
+  // Keep the local text analysis; add only the photo findings from the server.
+  function mergePhotoFindings(local, server) {
+    const extra = (server.flags || []).filter((f) => String(f.id || "").startsWith("photos_"));
+    const score = Math.min(100, local.score + extra.reduce((n, f) => n + (f.weight || 0), 0));
+    const level = score >= 55 ? "high" : score >= 25 ? "medium" : "low";
+    return {
+      ...local,
+      score,
+      level,
+      flags: [...local.flags, ...extra.map((f) => ({ label: f.label, evidence: f.evidence || "" }))],
+      imageMatches: server.imageMatches || [],
+      notes: server.notes || [],
     };
   }
 
@@ -43,7 +58,7 @@
     return "Server error (" + status + ").";
   }
 
-  const api = { DEFAULT_API, cleanBase, buildRequest, normalizeServerResult, explainHttpError };
+  const api = { DEFAULT_API, cleanBase, buildRequest, normalizeServerResult, mergePhotoFindings, explainHttpError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RentcheckApi = api;
 })(typeof self !== "undefined" ? self : this);

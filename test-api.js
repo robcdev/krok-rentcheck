@@ -34,3 +34,19 @@ assert.match(api.explainHttpError(401), /API key/);
 assert.match(api.explainHttpError(429), /Rate limited/);
 
 console.log("api tests passed");
+
+{
+  const assert = require("node:assert");
+  const api = require("./api");
+  const local = { score: 10, level: "low", flags: [{ label: "a" }], good: [], imageMatches: [], notes: [] };
+  const server = api.normalizeServerResult({
+    score: 80, level: "high",
+    reasons: [{ id: "price_low", weight: 30, label: "bad" }, { id: "photos_in_sale_listing", weight: 35, label: "photo", evidence: "x" }],
+    imageMatches: [], notes: ["n"],
+  });
+  const m = api.mergePhotoFindings(local, server);
+  assert.strictEqual(m.score, 45);
+  assert.strictEqual(m.level, "medium");
+  assert.deepStrictEqual(m.flags.map((f) => f.label), ["a", "photo"]);
+  console.log("merge ok");
+}

@@ -109,9 +109,17 @@
     return out.filter((n) => n && n >= 1000);
   }
 
+  // Returns the flat's area, or null when the text has no area or several different ones
+  // (a whole web page mentions land, other listings, etc.; guessing gives false flags).
   function findArea(t) {
-    const m = t.match(/(\d{2,3})(?:[.,]\d)?\s*(?:m2|m²|m\^2|sqm|sq\.? ?m)/);
-    return m ? Number(m[1]) : null;
+    const re = /(\d{2,3})(?:[.,]\d)?\s*(?:m2|m\u00b2|m\^2|sqm|sq\.? ?m)/g;
+    const seen = new Set();
+    let m;
+    while ((m = re.exec(t))) {
+      const n = Number(m[1]);
+      if (n >= 15 && n <= 250) seen.add(n);
+    }
+    return seen.size === 1 ? [...seen][0] : null;
   }
 
   function levelFor(score) {

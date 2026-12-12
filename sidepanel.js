@@ -225,7 +225,7 @@ async function runCheck({ text, images, url }, baseNote) {
   render(local, images, baseNote + " Checking photos on the server…");
   try {
     const out = await serverCheck({ text, images, url });
-    render(out.result, images, baseNote + (out.skipped ? " Server check skipped (no sign-in or key)." : " Server check done."));
+    render(out.skipped ? local : RentcheckApi.mergePhotoFindings(local, out.result), images, baseNote + (out.skipped ? " Server check skipped (no sign-in or key)." : " Server check done."));
   } catch (e) {
     render(local, images, baseNote + " Photo check unavailable: " + e.message);
   }
