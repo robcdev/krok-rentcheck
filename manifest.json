@@ -12,7 +12,7 @@
     "identity.email"
   ],
   "host_permissions": [
-    "https://rentcheck-2.krok-ai.dev/*"
+    "https://rentcheck.krok-ai.dev/*"
   ],
   "optional_host_permissions": [
     "https://*/*"
