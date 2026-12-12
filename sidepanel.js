@@ -211,6 +211,8 @@ function render(view, images, note) {
 const localView = (res) => ({ ...res, imageMatches: [], notes: [] });
 
 async function runCheck({ text, images, url }, baseNote) {
+  const v = chrome.runtime.getManifest().version;
+  baseNote += ` [v${v}, ${images.length} photo(s), sign-in ${googleConfigured() ? "on" : "off"}]`;
   const local = localView(ListingRules.analyze({ text }));
   render(local, images, baseNote);
   if (!images.length) return; // server adds nothing without photos
@@ -223,7 +225,7 @@ async function runCheck({ text, images, url }, baseNote) {
   render(local, images, baseNote + " Checking photos on the server…");
   try {
     const out = await serverCheck({ text, images, url });
-    render(out.result, images, baseNote);
+    render(out.result, images, baseNote + (out.skipped ? " Server check skipped (no sign-in or key)." : " Server check done."));
   } catch (e) {
     render(local, images, baseNote + " Photo check unavailable: " + e.message);
   }
