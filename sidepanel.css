@@ -30,3 +30,11 @@ input { width: 100%; font: inherit; padding: 6px 8px; margin-top: 4px; border-ra
 .matches a { display: block; margin: 2px 0; word-break: break-word; }
 .tag { display: inline-block; padding: 0 6px; border-radius: 6px; font-size: 11px; background: #8883; margin-right: 4px; }
 .tag.sale { background: var(--bad); color: #fff; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+button.icon { font-size: 18px; line-height: 1; padding: 6px 9px; }
+#settings { border: 1px solid #8884; border-radius: 10px; padding: 4px 12px 12px; margin: 8px 0; }
+.chatlog { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.msg { padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; max-width: 92%; }
+.msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
+.msg.assistant { align-self: flex-start; background: #8882; }

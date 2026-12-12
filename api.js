@@ -3,7 +3,7 @@
  * can be tested in Node.
  */
 (function (root) {
-  const DEFAULT_API = "https://rentcheck.krok-ai.dev";
+  const DEFAULT_API = "https://rentcheck-2.krok-ai.dev";
   const MAX_TEXT = 20000;
   const MAX_IMAGES = 6;
   const MAX_URL = 2000;
@@ -51,14 +51,27 @@
     };
   }
 
+  function buildChatRequest(messages, listing, summary) {
+    const msgs = (messages || [])
+      .filter((m) => m && (m.role === "user" || m.role === "assistant") && String(m.content || "").trim())
+      .slice(-20)
+      .map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) }));
+    while (msgs.length && msgs[0].role !== "user") msgs.shift();
+    const body = { messages: msgs };
+    if (listing) body.listing = String(listing).slice(0, 12000);
+    if (summary) body.summary = String(summary).slice(0, 2000);
+    return body;
+  }
+
   function explainHttpError(status) {
-    if (status === 401) return "API key rejected. Check it in Settings.";
+    if (status === 401) return "Not authorized. Sign in with an allowed Google account or check the API key in Settings.";
+    if (status === 503) return "This feature is not configured on the server.";
     if (status === 429) return "Rate limited. Try again in a minute.";
     if (status === 400) return "Server refused the request (invalid input).";
     return "Server error (" + status + ").";
   }
 
-  const api = { DEFAULT_API, cleanBase, buildRequest, normalizeServerResult, mergePhotoFindings, explainHttpError };
+  const api = { DEFAULT_API, cleanBase, buildRequest, normalizeServerResult, mergePhotoFindings, buildChatRequest, explainHttpError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RentcheckApi = api;
 })(typeof self !== "undefined" ? self : this);

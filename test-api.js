@@ -50,3 +50,11 @@ console.log("api tests passed");
   assert.deepStrictEqual(m.flags.map((f) => f.label), ["a", "photo"]);
   console.log("merge ok");
 }
+
+{
+  const assert = require("node:assert");
+  const api = require("./api");
+  const b = api.buildChatRequest([{ role: "assistant", content: "x" }, { role: "user", content: "hi" }, { role: "bogus", content: "n" }], "L", "S");
+  assert.deepStrictEqual(b, { messages: [{ role: "user", content: "hi" }], listing: "L", summary: "S" });
+  console.log("chat req ok");
+}

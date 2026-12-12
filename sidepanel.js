@@ -29,6 +29,12 @@ async function getSettings() {
   return { apiBase: s.apiBase || "", apiKey: s.apiKey || "" };
 }
 
+function toggleSettings() {
+  const box = $("settings");
+  box.hidden = !box.hidden;
+  $("gear").setAttribute("aria-expanded", String(!box.hidden));
+}
+
 async function loadSettingsUi() {
   const s = await getSettings();
   $("apiBase").value = s.apiBase;
@@ -114,7 +120,6 @@ function lensLinks(src) {
   return [
     ["Google Lens", `https://lens.google.com/uploadbyurl?url=${u}`],
     ["TinEye", `https://tineye.com/search?url=${u}`],
-    ["Yandex", `https://yandex.com/images/search?rpt=imageview&url=${u}`],
   ];
 }
 
@@ -210,10 +215,56 @@ function render(view, images, note) {
 
 const localView = (res) => ({ ...res, imageMatches: [], notes: [] });
 
+// ---------- chat ----------
+
+const chat = { messages: [], listing: "", summary: "", busy: false };
+
+function addChatBubble(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = text;
+  $("chatLog").appendChild(d);
+  d.scrollIntoView({ block: "nearest" });
+}
+
+async function sendChat() {
+  const input = $("chatInput");
+  const text = input.value.trim();
+  if (!text || chat.busy) return;
+  chat.busy = true;
+  input.value = "";
+  $("chatMsg").textContent = "Thinking…";
+  chat.messages.push({ role: "user", content: text });
+  addChatBubble("user", text);
+  try {
+    const s = await getSettings();
+    const auth = await authHeaders(s);
+    if (!auth) throw new Error("Sign in with Google or add an API key in Settings (gear icon).");
+    const res = await fetch(RentcheckApi.cleanBase(s.apiBase) + "/v1/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...auth },
+      body: JSON.stringify(RentcheckApi.buildChatRequest(chat.messages, chat.listing, chat.summary)),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw new Error(RentcheckApi.explainHttpError(res.status));
+    const { reply } = await res.json();
+    chat.messages.push({ role: "assistant", content: reply });
+    addChatBubble("assistant", reply);
+    $("chatMsg").textContent = "";
+  } catch (e) {
+    chat.messages.pop(); // let the user resend
+    $("chatMsg").textContent = "Chat failed: " + e.message;
+  } finally {
+    chat.busy = false;
+  }
+}
+
 async function runCheck({ text, images, url }, baseNote) {
   const v = chrome.runtime.getManifest().version;
   baseNote += ` [v${v}, ${images.length} photo(s), sign-in ${googleConfigured() ? "on" : "off"}]`;
   const local = localView(ListingRules.analyze({ text }));
+  chat.listing = text || "";
+  chat.summary = `${local.level} risk (${local.score}/100): ` + local.flags.map((f) => f.label).join("; ");
   render(local, images, baseNote);
   if (!images.length) return; // server adds nothing without photos
 
@@ -262,4 +313,12 @@ $("checkPaste").addEventListener("click", () =>
   runCheck({ text: $("paste").value, images: [], url: "" }, "Checked pasted text."),
 );
 $("saveSettings").addEventListener("click", saveSettings);
+$("gear").addEventListener("click", toggleSettings);
+$("chatSend").addEventListener("click", sendChat);
+$("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+});
 loadSettingsUi();

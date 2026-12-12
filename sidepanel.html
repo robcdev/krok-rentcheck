@@ -6,10 +6,26 @@
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
 <body>
-  <header>
-    <h1>KROK Rentcheck</h1>
-    <p class="sub">Select the listing text on the page, then check it.</p>
+  <header class="top">
+    <div>
+      <h1>KROK Rentcheck</h1>
+      <p class="sub">Select the listing text on the page, then check it.</p>
+    </div>
+    <button id="gear" class="icon" title="Settings" aria-label="Settings" aria-expanded="false">&#9881;</button>
   </header>
+
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <label>Backend URL
+      <input id="apiBase" type="url" placeholder="https://rentcheck-2.krok-ai.dev" />
+    </label>
+    <label>API key (optional if you use Google sign-in)
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Only needed without Google sign-in" />
+    </label>
+    <button id="saveSettings">Save</button>
+    <p id="settingsMsg" class="hint"></p>
+    <p class="hint">Settings are stored in this browser profile only. Photo URLs and the listing text are sent to your backend when you check a page that has photos or use the chat.</p>
+  </section>
 
   <div class="row">
     <button id="check" class="primary">Check this page</button>
@@ -19,19 +35,6 @@
     <summary>Or paste the listing text</summary>
     <textarea id="paste" rows="6" placeholder="Paste listing text here"></textarea>
     <button id="checkPaste">Check pasted text</button>
-  </details>
-
-  <details id="settings">
-    <summary>Settings (backend)</summary>
-    <label>Backend URL
-      <input id="apiBase" type="url" placeholder="https://rentcheck.krok-ai.dev" />
-    </label>
-    <label>API key
-      <input id="apiKey" type="password" autocomplete="off" placeholder="Needed for the photo check" />
-    </label>
-    <button id="saveSettings">Save</button>
-    <p id="settingsMsg" class="hint"></p>
-    <p class="hint">The key is stored in this browser profile only. With a key set, photo URLs and the listing text are sent to your backend when you check a page that has photos.</p>
   </details>
 
   <section id="result" hidden>
@@ -51,6 +54,14 @@
       <li><a id="sreality" href="https://www.sreality.cz/" target="_blank" rel="noreferrer">Compare prices on Sreality</a></li>
     </ul>
     <p class="hint">Ask for the exact address, an in-person viewing, a live video call from inside, and the owner's name. Never pay before a viewing and a signed contract.</p>
+  </section>
+
+  <section id="chat">
+    <h2>Ask about this listing</h2>
+    <div id="chatLog" class="chatlog"></div>
+    <textarea id="chatInput" rows="2" placeholder="e.g. What should I ask the landlord?"></textarea>
+    <button id="chatSend">Send</button>
+    <p id="chatMsg" class="hint"></p>
   </section>
 
   <p class="foot">Runs locally. Text rules run locally. If you add a backend key, the text and photo URLs of pages with photos are sent to that backend. Reverse-image links open third-party sites. A low score does not prove a listing is real.</p>

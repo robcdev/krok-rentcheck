@@ -4,7 +4,7 @@ Chrome side-panel extension (Manifest V3) that checks a rental listing on any we
 
 ## What it does
 - **Text rules** (Czech/Slovak + English): owner abroad, money before viewing, keys by post, risky payment methods, WhatsApp/Telegram push, urgency, deposit over the 3-month Czech cap, very low Prague price per m2, inconsistent prices. Outputs a 0-100 score with reasons.
-- **Photos**: one-click reverse search (Google Lens, TinEye, Yandex) for the page's largest images.
+- **Photos**: one-click reverse search (Google Lens, TinEye) for the page's largest images.
 - **Owner/price**: links to the land registry (katastr nemovitostí) and Sreality.
 
 ## Install (dev)
@@ -15,7 +15,7 @@ Chrome side-panel extension (Manifest V3) that checks a rental listing on any we
 `node test.js && node test-api.js`
 
 ## Backend (optional)
-Photos are checked automatically against [krok-rentcheck-be](https://github.com/robcdev/krok-rentcheck-be) when you set an API key: open **Settings** in the side panel, enter the key (and a custom backend URL if not using the default `https://rentcheck.krok-ai.dev`), then **Save**. For pages with photos, the listing text and photo URLs are sent to that backend, which flags photos found in sale listings. Without a key everything stays local and you still get the one-click Lens/TinEye/Yandex links. The key is kept in `chrome.storage.local` of this browser profile.
+Photos are checked automatically against [krok-rentcheck-be](https://github.com/robcdev/krok-rentcheck-be) when you set an API key: open **Settings** in the side panel, enter the key (and a custom backend URL if not using the default `https://rentcheck-2.krok-ai.dev`), then **Save**. For pages with photos, the listing text and photo URLs are sent to that backend, which flags photos found in sale listings. Without a key everything stays local and you still get the one-click Lens/TinEye links. The key is kept in `chrome.storage.local` of this browser profile.
 
 ## Notes
 - Weights and price thresholds in `rules.js` are rough defaults.
