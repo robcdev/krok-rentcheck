@@ -27,7 +27,7 @@
     "service_worker": "background.js"
   },
   "oauth2": {
-    "client_id": "REPLACE_WITH_GOOGLE_CLIENT_ID.apps.googleusercontent.com",
+    "client_id": "483419432694-0j5npv2uglq7cr77ec3j7tfkd34o5ckh.apps.googleusercontent.com",
     "scopes": [
       "openid",
       "email"
