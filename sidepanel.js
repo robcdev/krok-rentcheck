@@ -238,12 +238,12 @@ async function checkPage() {
     return;
   }
   try {
-    // activeTab is not always granted for side-panel clicks, so ask for this site if needed.
-    const origin = new URL(tab.url).origin + "/*";
-    if (!(await chrome.permissions.contains({ origins: [origin] }))) {
-      const ok = await chrome.permissions.request({ origins: [origin] });
+    // The tab URL is hidden without host access, so ask once for access to all https sites.
+    const wanted = { origins: ["https://*/*"] };
+    if (!(await chrome.permissions.contains(wanted))) {
+      const ok = await chrome.permissions.request(wanted);
       if (!ok) {
-        render(localView(ListingRules.analyze({ text: "" })), [], "Access to this site was not granted, so the page can't be read. Use the paste box.");
+        render(localView(ListingRules.analyze({ text: "" })), [], "Access was not granted, so the page can't be read. Use the paste box.");
         return;
       }
     }

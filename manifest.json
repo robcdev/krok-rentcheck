@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KROK Rentcheck",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Checks a rental or sale listing on any page for common scam red flags. Text rules run locally; photos can be checked against the KROK Rentcheck backend.",
   "permissions": [
     "sidePanel",
