@@ -26,7 +26,7 @@ const n = api.normalizeServerResult({
   reasons: [{ id: "a", weight: 35, label: "Photos appear in a sale listing", evidence: "Sreality: https://s" }],
   imageMatches: [{ image: "https://a/1.jpg", matches: [], cached: false }],
 });
-assert.deepStrictEqual(n.flags, [{ label: "Photos appear in a sale listing", evidence: "Sreality: https://s" }]);
+assert.deepStrictEqual(n.flags, [{ id: "a", weight: 35, label: "Photos appear in a sale listing", evidence: "Sreality: https://s" }]);
 assert.deepStrictEqual(n.good, []);
 assert.deepStrictEqual(n.notes, []);
 
