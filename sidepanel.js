@@ -238,6 +238,15 @@ async function checkPage() {
     return;
   }
   try {
+    // activeTab is not always granted for side-panel clicks, so ask for this site if needed.
+    const origin = new URL(tab.url).origin + "/*";
+    if (!(await chrome.permissions.contains({ origins: [origin] }))) {
+      const ok = await chrome.permissions.request({ origins: [origin] });
+      if (!ok) {
+        render(localView(ListingRules.analyze({ text: "" })), [], "Access to this site was not granted, so the page can't be read. Use the paste box.");
+        return;
+      }
+    }
     const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractFromPage });
     const note = result.usedSelection
       ? "Checked your selected text."
